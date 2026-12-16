@@ -1,12 +1,16 @@
-const NUM_SQUARES: i64 = 617_000;
+mod problems;
+
+use clap::Parser;
+
+/// Project Euler.
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Cli {
+    /// The problem to run.
+    problem: u16,
+}
 
 fn main() {
-    let mut total = 0;
-    for i in 1..=NUM_SQUARES {
-        let sq = i * i;
-        if sq % 2 == 1 {
-            total += sq;
-        }
-    }
-    println!("{}", total);
+    let cli = Cli::parse();
+    problems::run(cli.problem);
 }
