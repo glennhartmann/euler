@@ -106,3 +106,34 @@ pub fn fib_buf(mem: &mut [Option<i64>], i: usize) -> i64 {
 
     mem[i].unwrap()
 }
+
+/// Determines whether a string is a [palindrome](https://en.wikipedia.org/wiki/Palindrome).
+///
+/// ```
+/// use euler::is_palindrome_bytes;
+///
+/// assert!(is_palindrome_bytes(""));
+/// assert!(is_palindrome_bytes("1"));
+/// assert!(is_palindrome_bytes("11"));
+/// assert!(is_palindrome_bytes("101"));
+/// assert!(is_palindrome_bytes("1001"));
+/// assert!(is_palindrome_bytes("10201"));
+/// assert!(!is_palindrome_bytes("12"));
+/// assert!(!is_palindrome_bytes("102"));
+/// assert!(!is_palindrome_bytes("1021"));
+/// assert!(!is_palindrome_bytes("10221"));
+/// ```
+pub fn is_palindrome_bytes(s: &str) -> bool {
+    if s.is_empty() {
+        return true;
+    }
+
+    let b = s.as_bytes();
+    let middle = b.len() / 2;
+    for i in 0..middle {
+        if b[i] != b[b.len() - 1 - i] {
+            return false;
+        }
+    }
+    true
+}
