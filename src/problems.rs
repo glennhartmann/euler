@@ -3,6 +3,7 @@ mod problem_0001;
 mod problem_0002;
 mod problem_0003;
 mod problem_0004;
+mod problem_0005;
 mod problem_0007;
 
 pub fn run(problem: u16) {
@@ -12,6 +13,7 @@ pub fn run(problem: u16) {
         2 => problem_0002::run(),
         3 => problem_0003::run(),
         4 => problem_0004::run(),
+        5 => problem_0005::run(),
         7 => problem_0007::run(),
         _ => unimplemented!(),
     };
