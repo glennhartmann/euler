@@ -1,4 +1,6 @@
-use std::{fs::File, io::BufWriter};
+use std::{cmp, cmp::min, fs::File, io::BufWriter, ops};
+
+use num_traits::{One, Zero};
 
 #[macro_export]
 macro_rules! printwriteln {
@@ -139,8 +141,8 @@ pub fn is_palindrome_bytes(s: &str) -> bool {
 }
 
 // Most comments in this function are copied directly from the pseudocode algorithm at
-// https://en.wikipedia.org/wiki/Sieve_of_Atkin in accordance with the CC BY-SA 4.0 license at
-// https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License.
+// <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
+// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
 //
 /// Returns a `Vec<bool>` of `is_prime` up to (and including) `limit`. `is_prime[n]` indicates
 /// whether or not `n` is prime. Implemented using the
@@ -301,8 +303,8 @@ pub fn is_prime_up_to(limit: usize) -> Vec<bool> {
 }
 
 /// Description below is copied directly from the pseudocode algorithm at
-/// https://en.wikipedia.org/wiki/Sieve_of_Atkin in accordance with the CC BY-SA 4.0 license at
-/// https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License.
+/// <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
+/// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
 ///
 /// > // set of wheel "hit" positions for a 2/3/5 wheel rolled twice as per the Atkin algorithm
 /// > s ← {1,7,11,13,17,19,23,29,31,37,41,43,47,49,53,59}
@@ -312,8 +314,8 @@ fn sieve_of_atkins_s() -> Vec<usize> {
 
 /// This can be reused for all 3 parts of Step 3 of the Sieve of Atkins. For example, below is a
 /// description of Step 3.1, copied directly from the pseudocode algorithm at
-/// https://en.wikipedia.org/wiki/Sieve_of_Atkin in accordance with the CC BY-SA 4.0 license at
-/// https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License.
+/// <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
+/// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
 ///
 /// // Put in candidate primes:
 /// //   integers which have an odd number of
@@ -435,8 +437,8 @@ fn sieve_of_atkin_step_3<YR, YL, I, N, M>(
 /// ```
 pub fn primes_up_to(limit: usize) -> Vec<usize> {
     // Comment below is copied directly from the pseudocode algorithm at
-    // https://en.wikipedia.org/wiki/Sieve_of_Atkin in accordance with the CC BY-SA 4.0 license at
-    // https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License.
+    // <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
+    // <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
     //
     // // one sweep to produce a sequential list of primes up to limit:
     // output 2, 3, 5
@@ -468,4 +470,138 @@ pub fn primes_up_to(limit: usize) -> Vec<usize> {
 
     v.truncate(limit);
     v
+}
+
+// Most comments in this function are copied directly from the pseudocode algorithm at
+// <https://en.wikipedia.org/wiki/Miller–Rabin_primality_test> in accordance with the CC BY-SA 4.0
+// license at
+// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
+//
+/// Determines whether the given integer is prime. Implemented using the
+/// [Miller Test](https://en.wikipedia.org/wiki/Miller%E2%80%93Rabin_primality_test#Miller_test).
+///
+/// ```
+/// use euler::{is_prime, is_prime_up_to};
+///
+/// let primes = is_prime_up_to(7919);
+/// for (i, p) in primes.into_iter().enumerate().skip(2) {
+///     assert_eq!(is_prime(i as i64), p, "{}", i);
+/// }
+/// ```
+pub fn is_prime(n: i64) -> bool {
+    if n <= 1 {
+        panic!("can only be called on `n` > 1");
+    }
+
+    if n == 2 {
+        return true;
+    }
+
+    if n % 2 == 0 {
+        return false;
+    }
+
+    // let s > 0 and d odd > 0 such that n − 1 = (2^s)d  # by factoring out powers of 2 from n − 1
+    let (s, d) = miller_test_s_d(n);
+
+    // for all a in the range [2, min(n − 2, ⌊2(ln n)^2⌋)]:
+    //     x ← a^d mod n
+    //     repeat s times:
+    //         y ← x^2 mod n
+    //         if y = 1 and x ≠ 1 and x ≠ n − 1 then  # nontrivial square root of 1 modulo n
+    //             return “composite”
+    //         x ← y
+    //     if y ≠ 1 then
+    //         return “composite”
+    // return “prime”
+    let lnn = (n as f64).ln();
+    for a in 2..=min(n - 2, (2.0f64 * lnn * lnn).floor() as i64) {
+        let mut x = modular_exponentiation(a, d, n);
+        let mut y = -1;
+        for _ in 0..s {
+            y = (x * x) % n;
+            if y == 1 && x != 1 && x != n - 1 {
+                return false;
+            }
+            x = y;
+        }
+        if y == -1 {
+            panic!("should be impossible");
+        }
+        if y != 1 {
+            return false;
+        }
+    }
+
+    true
+}
+
+// Comment below is copied directly from the pseudocode algorithm at
+// <https://en.wikipedia.org/wiki/Miller–Rabin_primality_test> in accordance with the CC BY-SA 4.0
+// license at
+// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
+//
+// let s > 0 and d odd > 0 such that n − 1 = (2^s)d  # by factoring out powers of 2 from n − 1
+fn miller_test_s_d(n: i64) -> (i64, i64) {
+    if n < 3 || n % 2 == 0 {
+        panic!("can only be called with an odd `n >= 3`.");
+    }
+
+    let mut s = 0;
+    let mut d = n - 1;
+    while d % 2 == 0 {
+        d /= 2;
+        s += 1;
+    }
+
+    (s, d)
+}
+
+// Comment below is copied directly from the pseudocode algorithm at
+// <https://en.wikipedia.org/wiki/Modular_exponentiation> in accordance with the CC BY-SA 4.0 license
+// at
+// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
+//
+// Inputs An integer b (base), integer e (exponent), and a positive integer m (modulus)
+// Outputs The modular exponent c where c = be mod m
+//   Initialise c = 1 and loop variable e′ = 0
+//   While e′ < e do
+//     Increment e′ by 1
+//     Calculate c = (b ⋅ c) mod m
+//   Output c
+/// Performs overflow-resistant modular exponentiation:
+/// `modular_exponentiation(b, e, m) = b^e % m`.
+///
+/// ```
+/// assert_eq!(euler::modular_exponentiation(234, 4532, 574), 394);
+/// ```
+pub fn modular_exponentiation<T>(b: T, e: T, m: T) -> T
+where
+    T: Copy + ops::AddAssign<T> + ops::Mul<T> + ops::Rem<Output = T> + cmp::PartialOrd + One + Zero,
+{
+    let mut c = T::one();
+    let mut e_prime = T::zero();
+    while e_prime < e {
+        e_prime += T::one();
+        c = (b * c) % m;
+    }
+    c
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_miller_test_s_d() {
+        assert_eq!(miller_test_s_d(3), (1, 1));
+        assert_eq!(miller_test_s_d(5), (2, 1));
+        assert_eq!(miller_test_s_d(7), (1, 3));
+        assert_eq!(miller_test_s_d(9), (3, 1));
+        assert_eq!(miller_test_s_d(11), (1, 5));
+        assert_eq!(miller_test_s_d(13), (2, 3));
+        assert_eq!(miller_test_s_d(15), (1, 7));
+        assert_eq!(miller_test_s_d(23_572_345), (3, 2_946_543));
+        assert_eq!(miller_test_s_d(2_786_049), (8, 10_883));
+    }
 }
