@@ -184,6 +184,15 @@ pub fn is_palindrome_bytes(s: &str) -> bool {
     true
 }
 
+/// Description below is copied directly from the pseudocode algorithm at
+/// <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
+/// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
+///
+/// > // set of wheel "hit" positions for a 2/3/5 wheel rolled twice as per the Atkin algorithm
+/// > s ← {1,7,11,13,17,19,23,29,31,37,41,43,47,49,53,59}
+const SIEVE_OF_ATKIN_S: [usize; 16] =
+    [1, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 49, 53, 59];
+
 // Most comments in this function are copied directly from the pseudocode algorithm at
 // <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
 // <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
@@ -225,15 +234,11 @@ pub fn is_palindrome_bytes(s: &str) -> bool {
 pub fn is_prime_up_to(limit: usize) -> Vec<bool> {
     let mut is_prime = vec![false; limit + 61];
 
-    // // set of wheel "hit" positions for a 2/3/5 wheel rolled twice as per the Atkin algorithm
-    // s ← {1,7,11,13,17,19,23,29,31,37,41,43,47,49,53,59}
-    let s = sieve_of_atkins_s();
-
     // // Initialize the sieve with enough wheels to include limit:
     // for n ← 60 × w + x where w ∈ {0,1,...,limit ÷ 60}, x ∈ s:
     //     is_prime(n) ← false
     for w in 0..=(limit / 60) {
-        for x in s.iter() {
+        for x in SIEVE_OF_ATKIN_S.iter() {
             is_prime[60 * w + x] = false;
         }
     }
@@ -300,7 +305,7 @@ pub fn is_prime_up_to(limit: usize) -> Vec<bool> {
     //         for c ≤ limit, c ← n² × (60 × w + x) where w ∈ {0,1,...}, x ∈ s:
     //             is_prime(c) ← false
     'outer_outer: for w in 0.. {
-        for x in s.iter() {
+        for x in SIEVE_OF_ATKIN_S.iter() {
             let n = 60 * w + x;
             if n < 7 {
                 continue;
@@ -318,7 +323,7 @@ pub fn is_prime_up_to(limit: usize) -> Vec<bool> {
             }
 
             'inner_outer: for w in 0.. {
-                for x in s.iter() {
+                for x in SIEVE_OF_ATKIN_S.iter() {
                     let c = n * n * (60 * w + x);
                     if c > limit {
                         if *x == 1 {
@@ -346,17 +351,7 @@ pub fn is_prime_up_to(limit: usize) -> Vec<bool> {
     is_prime
 }
 
-/// Description below is copied directly from the pseudocode algorithm at
-/// <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
-/// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
-///
-/// > // set of wheel "hit" positions for a 2/3/5 wheel rolled twice as per the Atkin algorithm
-/// > s ← {1,7,11,13,17,19,23,29,31,37,41,43,47,49,53,59}
-fn sieve_of_atkins_s() -> Vec<usize> {
-    vec![1, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 49, 53, 59]
-}
-
-/// This can be reused for all 3 parts of Step 3 of the Sieve of Atkins. For example, below is a
+/// This can be reused for all 3 parts of Step 3 of the Sieve of Atkin. For example, below is a
 /// description of Step 3.1, copied directly from the pseudocode algorithm at
 /// <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
 /// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
@@ -488,13 +483,11 @@ pub fn primes_up_to(limit: usize) -> Vec<usize> {
     // output 2, 3, 5
     // for 7 ≤ n ≤ limit, n ← 60 × w + x where w ∈ {0,1,...}, x ∈ s:
     //     if is_prime(n): output n
-    let s = sieve_of_atkins_s();
-
     let mut v = vec![2, 3, 5];
     let is_prime = is_prime_up_to(limit);
 
     'outer: for w in 0.. {
-        for x in s.iter() {
+        for x in SIEVE_OF_ATKIN_S.iter() {
             let n = 60 * w + x;
             if n < 7 {
                 continue;
@@ -617,6 +610,11 @@ fn miller_test_s_d(n: i64) -> (i64, i64) {
 /// `modular_exponentiation(b, e, m) = b^e % m`.
 ///
 /// ```
+/// assert_eq!(euler::modular_exponentiation(0, 0, 0), 1);
+/// assert_eq!(euler::modular_exponentiation(1, 1, 1), 0);
+/// assert_eq!(euler::modular_exponentiation(1, 1, 2), 1);
+/// assert_eq!(euler::modular_exponentiation(2, 2, 2), 0);
+/// assert_eq!(euler::modular_exponentiation(2, 2, 3), 1);
 /// assert_eq!(euler::modular_exponentiation(234, 4532, 574), 394);
 /// ```
 pub fn modular_exponentiation<T>(b: T, e: T, m: T) -> T
@@ -645,7 +643,7 @@ mod tests {
         assert_eq!(miller_test_s_d(11), (1, 5));
         assert_eq!(miller_test_s_d(13), (2, 3));
         assert_eq!(miller_test_s_d(15), (1, 7));
-        assert_eq!(miller_test_s_d(23_572_345), (3, 2_946_543));
         assert_eq!(miller_test_s_d(2_786_049), (8, 10_883));
+        assert_eq!(miller_test_s_d(23_572_345), (3, 2_946_543));
     }
 }
