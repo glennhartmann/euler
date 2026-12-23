@@ -27,9 +27,9 @@ pub fn prep_output(problem: u16) -> anyhow::Result<BufWriter<File>> {
     Ok(writer)
 }
 
-/// Computes the value of the ith fibonacci number, where we we define fib(0) = 1 and fib(1) = 1.
-/// Use this function if you just want a single fibonacci number, or `fib_buf()` if you'll be
-/// querying for many fibonacci numbers.
+/// Computes the value of the ith fibonacci number, where we we define `fib(0) = 1` and
+/// `fib(1) = 1`. Use this function if you just want a single fibonacci number, or `Fibber` if
+/// you'll be querying for many fibonacci numbers.
 ///
 /// ```
 /// use euler::fib;
@@ -60,53 +60,97 @@ pub fn fib(i: usize) -> i64 {
     curr.unwrap()
 }
 
-/// Computes the value of the ith fibonacci number, where we we define fib(0) = 1 and fib(1) = 1.
-/// Use this function if you'll be querying for many fibonacci numbers, or `fib()` if you just want
-/// a single fibonacci number. `mem` must be of size at least `i + 1`.
-///
-/// ```
-/// use euler::fib_buf;
-///
-/// let mut v = vec![None; 20];
-///
-/// assert_eq!(fib_buf(&mut v, 0), 1);
-/// assert_eq!(fib_buf(&mut v, 1), 1);
-/// assert_eq!(fib_buf(&mut v, 2), 2);
-/// assert_eq!(fib_buf(&mut v, 3), 3);
-/// assert_eq!(fib_buf(&mut v, 4), 5);
-/// assert_eq!(fib_buf(&mut v, 5), 8);
-/// assert_eq!(fib_buf(&mut v, 6), 13);
-/// assert_eq!(fib_buf(&mut v, 19), 6765);
-/// ```
-pub fn fib_buf(mem: &mut [Option<i64>], i: usize) -> i64 {
-    if i == 0 || i == 1 {
-        return 1;
-    }
-    mem[0] = Some(1);
-    mem[1] = Some(1);
+/// Computes the value of the ith fibonacci number, where we we define `fib(0) = 1` and
+/// `fib(1) = 1`. Use this struct if you'll be querying for many fibonacci numbers, or `fib()` if
+/// you just want a single fibonacci number. The capacity must be of size at least `i + 1`.
+pub struct Fibber {
+    buf: Vec<Option<i64>>,
+}
 
-    let mut stack = vec![i];
-    while !stack.is_empty() {
-        let curr_index = *stack.last().unwrap();
-        if mem[curr_index].is_some() {
+impl Fibber {
+    /// Creates a new `Fibber` with an initial capacity of `cap`.
+    pub fn new(cap: usize) -> Self {
+        Self {
+            buf: vec![None; cap],
+        }
+    }
+
+    /// Returns the current capacity.
+    pub fn cap(&self) -> usize {
+        self.buf.len()
+    }
+
+    /// Expands the capacity by `i`.
+    pub fn expand_by(&mut self, i: usize) {
+        for _ in 0..i {
+            self.buf.push(None);
+        }
+    }
+
+    /// Expands the capacity to `i` total. `i` must be at least the current capacity.
+    pub fn expand_to(&mut self, i: usize) {
+        for _ in 0..(i - self.buf.len()) {
+            self.buf.push(None);
+        }
+    }
+
+    /// Computes the value of the ith fibonacci number, where we we define `fib(0) = 1` and
+    /// `fib(1) = 1`. Use this function if you'll be querying for many fibonacci numbers, or
+    /// `fib()` if you just want a single fibonacci number. The capacity must be of size at least
+    /// `i + 1`.
+    ///
+    /// ```
+    /// use euler::Fibber;
+    ///
+    /// let mut f = Fibber::new(7);
+    ///
+    /// assert_eq!(f.cap(), 7);
+    ///
+    /// assert_eq!(f.fib(0), 1);
+    /// assert_eq!(f.fib(1), 1);
+    /// assert_eq!(f.fib(2), 2);
+    /// assert_eq!(f.fib(3), 3);
+    /// assert_eq!(f.fib(4), 5);
+    /// assert_eq!(f.fib(5), 8);
+    /// assert_eq!(f.fib(6), 13);
+    ///
+    /// f.expand_to(18);
+    /// assert_eq!(f.cap(), 18);
+    /// f.expand_by(2);
+    /// assert_eq!(f.cap(), 20);
+    ///
+    /// assert_eq!(f.fib(19), 6765);
+    /// ```
+    pub fn fib(&mut self, i: usize) -> i64 {
+        if i == 0 || i == 1 {
+            return 1;
+        }
+        self.buf[0] = Some(1);
+        self.buf[1] = Some(1);
+
+        let mut stack = vec![i];
+        while !stack.is_empty() {
+            let curr_index = *stack.last().unwrap();
+            if self.buf[curr_index].is_some() {
+                stack.pop();
+                continue;
+            }
+
+            let Some(prev_val) = self.buf[curr_index - 1] else {
+                stack.push(curr_index - 1);
+                continue;
+            };
+            let Some(prev_prev_val) = self.buf[curr_index - 2] else {
+                stack.push(curr_index - 2);
+                continue;
+            };
+
             stack.pop();
-            continue;
+            self.buf[curr_index] = Some(prev_val + prev_prev_val);
         }
 
-        let Some(prev_val) = mem[curr_index - 1] else {
-            stack.push(curr_index - 1);
-            continue;
-        };
-        let Some(prev_prev_val) = mem[curr_index - 2] else {
-            stack.push(curr_index - 2);
-            continue;
-        };
-
-        stack.pop();
-        mem[curr_index] = Some(prev_val + prev_prev_val);
+        self.buf[i].unwrap()
     }
-
-    mem[i].unwrap()
 }
 
 /// Determines whether a string is a [palindrome](https://en.wikipedia.org/wiki/Palindrome).

@@ -1,4 +1,4 @@
-use euler::{fib_buf, prep_output, printwriteln};
+use euler::{Fibber, prep_output, printwriteln};
 
 use std::io::Write;
 
@@ -7,10 +7,10 @@ pub fn run() {
 
     let mut sum = 0;
     let mut i = 0;
-    let mut mem = Vec::new();
+    let mut f = Fibber::new(0);
     loop {
-        mem.push(None);
-        let curr = fib_buf(&mut mem, i);
+        f.expand_by(1);
+        let curr = f.fib(i);
         if curr > 4_000_000 {
             break;
         }
