@@ -1,5 +1,7 @@
 use std::{cmp, cmp::min, fs::File, io::BufWriter, ops};
 
+use aoclib_rs::gcd;
+
 use num_traits::{One, Zero};
 
 #[macro_export]
@@ -628,6 +630,215 @@ where
         c = (b * c) % m;
     }
     c
+}
+
+/// Computes a single non-trivial (not necessarily prime) factor of `n`. `n` must be neither prime
+/// nor a perfect square, and must be greater than 1. You most likely want to call `factorize()`
+/// instead to fully factorize to a list of sorted prime factors.
+///
+/// Implemented using [Shank's Square Forms
+/// Factorization](https://en.wikipedia.org/wiki/Shanks's_square_forms_factorization).
+///
+/// This is a direct adaptation of the C code at
+/// <https://en.wikipedia.org/wiki/Shanks's_square_forms_factorization> in accordance with the CC
+/// BY-SA 4.0 license at
+/// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
+///
+/// ```
+/// use euler::get_non_trivial_factor;
+///
+/// assert_eq!(get_non_trivial_factor(4), 2);
+/// assert_eq!(get_non_trivial_factor(60), 12);
+/// assert_eq!(get_non_trivial_factor(30_031), 59);
+/// assert_eq!(get_non_trivial_factor(284_844_235), 1_885);
+/// ```
+pub fn get_non_trivial_factor(n: i64) -> i64 {
+    let multiplier = vec![
+        1,
+        3,
+        5,
+        7,
+        11,
+        3 * 5,
+        3 * 7,
+        3 * 11,
+        5 * 7,
+        5 * 11,
+        7 * 11,
+        3 * 5 * 7,
+        3 * 5 * 11,
+        3 * 7 * 11,
+        5 * 7 * 11,
+        3 * 5 * 7 * 11,
+    ];
+
+    let s = isqrtceil(n);
+    if s * s == n {
+        return s;
+    }
+
+    for k in 0.. {
+        if k >= multiplier.len() || n > i64::MAX / multiplier[k] {
+            break;
+        }
+
+        let d = multiplier[k] * n;
+        let p_o = d.isqrt();
+        let big_b = 6 * (2 * s).isqrt();
+
+        let mut p = p_o;
+        let mut p_prev = p_o;
+        let mut q = d - p_o * p_o;
+        let mut q_prev = 1;
+        let mut i = 2;
+        let mut r = None;
+
+        loop {
+            if i >= big_b {
+                break;
+            }
+
+            let b = (p_o + p) / q;
+            p = b * q - p;
+
+            let q2 = q;
+            q = q_prev + b * (p_prev - p);
+
+            let r2 = isqrtceil(q);
+            r = Some(r2);
+
+            if i % 2 == 0 && r2 * r2 == q {
+                break;
+            }
+
+            q_prev = q2;
+            p_prev = p;
+            i += 1;
+        }
+
+        if i >= big_b {
+            continue;
+        }
+
+        let r = r.unwrap();
+        let b = (p_o - p) / r;
+        p_prev = b * r + p;
+        p = p_prev;
+        q_prev = r;
+        q = (d - p_prev * p_prev) / q_prev;
+
+        loop {
+            let b = (p_o + p) / q;
+            p_prev = p;
+            p = b * q - p;
+
+            let q2 = q;
+            q = q_prev + b * (p_prev - p);
+            q_prev = q2;
+
+            if p == p_prev {
+                break;
+            }
+        }
+
+        let r = gcd(n, q_prev);
+        if r != 1 && r != n {
+            return r;
+        }
+    }
+
+    panic!("should not reach");
+}
+
+/// Returns the `ceil()` of the square root of `i`.
+///
+/// ```
+/// use euler::isqrtceil;
+///
+/// assert_eq!(isqrtceil(2), 2);
+/// assert_eq!(isqrtceil(4), 2);
+/// assert_eq!(isqrtceil(50), 8);
+/// assert_eq!(isqrtceil(100), 10);
+/// ```
+pub fn isqrtceil(i: i64) -> i64 {
+    (i as f64).sqrt().ceil() as i64
+}
+
+/// Fully factorizes `n` into a sorted list of prime factors. `n` must be greater than 1.
+///
+/// ```
+/// use euler::factorize;
+///
+/// assert_eq!(factorize(2), vec![2]);
+/// assert_eq!(factorize(3), vec![3]);
+/// assert_eq!(factorize(4), vec![2, 2]);
+/// assert_eq!(factorize(5), vec![5]);
+/// assert_eq!(factorize(6), vec![2, 3]);
+/// assert_eq!(factorize(7), vec![7]);
+/// assert_eq!(factorize(8), vec![2, 2, 2]);
+/// assert_eq!(factorize(9), vec![3, 3]);
+/// assert_eq!(factorize(80), vec![2, 2, 2, 2, 5]);
+/// assert_eq!(factorize(243), vec![3, 3, 3, 3, 3]);
+/// assert_eq!(factorize(360), vec![2, 2, 2, 3, 3, 5]);
+/// assert_eq!(factorize(1_046), vec![2, 523]);
+/// assert_eq!(factorize(30_031), vec![59, 509]);
+/// assert_eq!(factorize(43_010), vec![2, 5, 11, 17, 23]);
+/// assert_eq!(factorize(1_048_576), vec![2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+/// assert_eq!(factorize(5_336_100), vec![2, 2, 3, 3, 5, 5, 7, 7, 11, 11]);
+/// assert_eq!(factorize(284_844_235), vec![5, 13, 29, 137, 1103]);
+/// ```
+pub fn factorize(n: i64) -> Vec<i64> {
+    if n <= 1 {
+        panic!("`n` must be greater than 1.");
+    }
+
+    // We could consider memoizing the results here as well.
+    let mut factors = vec![n];
+    let mut prime_factors = Vec::new();
+
+    while let Some(c) = factors.pop() {
+        let sqrt = perfect_sqrt(c);
+        if let Some(sqrt) = sqrt {
+            factors.push(sqrt);
+            factors.push(sqrt);
+            continue;
+        }
+
+        if is_prime(c) {
+            prime_factors.push(c);
+            continue;
+        }
+
+        let f = get_non_trivial_factor(c);
+        factors.push(f);
+        factors.push(c / f);
+    }
+
+    prime_factors.sort();
+    prime_factors
+}
+
+/// If `n` is a perfect square, returns `Some(n.isqrt())`. Otherwise returns `None`. Only valid for
+/// strictly positive integers.
+///
+/// ```
+/// use euler::perfect_sqrt;
+///
+/// assert_eq!(perfect_sqrt(1), Some(1));
+/// assert_eq!(perfect_sqrt(2), None);
+/// assert_eq!(perfect_sqrt(3), None);
+/// assert_eq!(perfect_sqrt(4), Some(2));
+/// assert_eq!(perfect_sqrt(5), None);
+/// assert_eq!(perfect_sqrt(100), Some(10));
+/// assert_eq!(perfect_sqrt(4096), Some(64));
+/// ```
+pub fn perfect_sqrt(n: i64) -> Option<i64> {
+    if n <= 0 {
+        panic!("can only compute sqrt of strictly positive numbers");
+    }
+
+    let sqrt = n.isqrt();
+    if sqrt * sqrt == n { Some(sqrt) } else { None }
 }
 
 #[cfg(test)]

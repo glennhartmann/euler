@@ -16,6 +16,10 @@
 
           cargoLock = {
             lockFile = ./Cargo.lock;
+
+            outputHashes = {
+              "aoclib-rs-0.0.21" = "sha256-uelSZZtRZ/S7fqnNw7lcffQFB6KJRivTMegOdYNMUxk=";
+            };
           };
         };
         euler-shell = pkgs.mkShell {
