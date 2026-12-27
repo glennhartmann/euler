@@ -395,6 +395,41 @@ fn sieve_of_atkin_step_3<YR, YL, I, N, M>(
     }
 }
 
+/// Converts an `is_prime: Vec<bool>` into a list of primes. See test on `primes_up_to()`.
+pub fn is_prime_up_to_to_primes_up_to(is_prime: &[bool]) -> Vec<usize> {
+    // Comment below is copied directly from the pseudocode algorithm at
+    // <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
+    // <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
+    //
+    // // one sweep to produce a sequential list of primes up to limit:
+    // output 2, 3, 5
+    // for 7 ≤ n ≤ limit, n ← 60 × w + x where w ∈ {0,1,...}, x ∈ s:
+    //     if is_prime(n): output n
+    let mut v = vec![2, 3, 5];
+
+    'outer: for w in 0.. {
+        for x in SIEVE_OF_ATKIN_S.iter() {
+            let n = 60 * w + x;
+            if n < 7 {
+                continue;
+            }
+            if n >= is_prime.len() {
+                if *x == 1 {
+                    break 'outer;
+                }
+                continue 'outer;
+            }
+
+            if is_prime[n] {
+                v.push(n);
+            }
+        }
+    }
+
+    v.truncate(is_prime.len() - 1);
+    v
+}
+
 /// Returns a `Vec<usize>` all primes in order up to (and including) `limit`. Implemented using the
 /// [Sieve of Atkin](https://en.wikipedia.org/wiki/Sieve_of_Atkin).
 ///
@@ -477,38 +512,7 @@ fn sieve_of_atkin_step_3<YR, YL, I, N, M>(
 /// );
 /// ```
 pub fn primes_up_to(limit: usize) -> Vec<usize> {
-    // Comment below is copied directly from the pseudocode algorithm at
-    // <https://en.wikipedia.org/wiki/Sieve_of_Atkin> in accordance with the CC BY-SA 4.0 license at
-    // <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
-    //
-    // // one sweep to produce a sequential list of primes up to limit:
-    // output 2, 3, 5
-    // for 7 ≤ n ≤ limit, n ← 60 × w + x where w ∈ {0,1,...}, x ∈ s:
-    //     if is_prime(n): output n
-    let mut v = vec![2, 3, 5];
-    let is_prime = is_prime_up_to(limit);
-
-    'outer: for w in 0.. {
-        for x in SIEVE_OF_ATKIN_S.iter() {
-            let n = 60 * w + x;
-            if n < 7 {
-                continue;
-            }
-            if n > limit {
-                if *x == 1 {
-                    break 'outer;
-                }
-                continue 'outer;
-            }
-
-            if is_prime[n] {
-                v.push(n);
-            }
-        }
-    }
-
-    v.truncate(limit);
-    v
+    is_prime_up_to_to_primes_up_to(&is_prime_up_to(limit))
 }
 
 // Most comments in this function are copied directly from the pseudocode algorithm at
