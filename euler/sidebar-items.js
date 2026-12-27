@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["fib","is_palindrome_bytes","is_prime","is_prime_up_to","modular_exponentiation","prep_output","primes_up_to"],"macro":[["printwriteln",1]],"struct":["Fibber"]};
+window.SIDEBAR_ITEMS = {"fn":["factorize","fib","get_non_trivial_factor","is_palindrome_bytes","is_prime","is_prime_up_to","isqrtceil","modular_exponentiation","perfect_sqrt","prep_output","primes_up_to"],"macro":[["printwriteln",1]],"struct":["Fibber"]};

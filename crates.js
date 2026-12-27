@@ -1,2 +1,2 @@
-window.ALL_CRATES = ["anstream","anstyle","anstyle_parse","anstyle_query","anyhow","clap","clap_builder","clap_derive","clap_lex","colorchoice","euler","heck","is_terminal_polyfill","num_traits","proc_macro2","quote","strsim","syn","unicode_ident","utf8parse"];
-//{"start":21,"fragment_lengths":[10,10,16,16,9,7,15,14,11,14,8,7,23,13,14,8,9,6,16,12]}
+window.ALL_CRATES = ["anstream","anstyle","anstyle_parse","anstyle_query","anyhow","aoclib_rs","char_enum_derive","clap","clap_builder","clap_derive","clap_lex","colorchoice","derive_more","derive_more_impl","euler","heck","is_terminal_polyfill","num_bigint","num_integer","num_rational","num_traits","proc_macro2","quote","strsim","unicode_ident","utf8parse"];
+//{"start":21,"fragment_lengths":[10,10,16,16,9,12,19,7,15,14,11,14,14,19,8,7,23,13,14,15,13,14,8,9,16,12]}
