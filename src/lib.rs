@@ -524,10 +524,10 @@ pub fn primes_up_to(limit: usize) -> Vec<usize> {
 ///
 /// let primes = is_prime_up_to(7919);
 /// for (i, p) in primes.into_iter().enumerate().skip(2) {
-///     assert_eq!(is_prime(i as i64), p, "{}", i);
+///     assert_eq!(is_prime(i as i128), p, "{}", i);
 /// }
 /// ```
-pub fn is_prime(n: i64) -> bool {
+pub fn is_prime(n: i128) -> bool {
     if n <= 1 {
         panic!("can only be called on `n` > 1");
     }
@@ -554,7 +554,7 @@ pub fn is_prime(n: i64) -> bool {
     //         return “composite”
     // return “prime”
     let lnn = (n as f64).ln();
-    for a in 2..=min(n - 2, (2.0f64 * lnn * lnn).floor() as i64) {
+    for a in 2..=min(n - 2, (2.0f64 * lnn * lnn).floor() as i128) {
         let mut x = modular_exponentiation(a, d, n);
         let mut y = -1;
         for _ in 0..s {
@@ -581,7 +581,7 @@ pub fn is_prime(n: i64) -> bool {
 // <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
 //
 // let s > 0 and d odd > 0 such that n − 1 = (2^s)d  # by factoring out powers of 2 from n − 1
-fn miller_test_s_d(n: i64) -> (i64, i64) {
+fn miller_test_s_d(n: i128) -> (i128, i128) {
     if n < 3 || n % 2 == 0 {
         panic!("can only be called with an odd `n >= 3`.");
     }
@@ -596,40 +596,67 @@ fn miller_test_s_d(n: i64) -> (i64, i64) {
     (s, d)
 }
 
-// Comment below is copied directly from the pseudocode algorithm at
-// <https://en.wikipedia.org/wiki/Modular_exponentiation> in accordance with the CC BY-SA 4.0 license
-// at
+// Most comments in this function are copied directly from the Lua code at
+// <https://en.wikipedia.org/wiki/Modular_exponentiation#Implementation_in_Lua> in accordance with
+// the CC BY-SA 4.0 license at
 // <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
-//
-// Inputs An integer b (base), integer e (exponent), and a positive integer m (modulus)
-// Outputs The modular exponent c where c = be mod m
-//   Initialise c = 1 and loop variable e′ = 0
-//   While e′ < e do
-//     Increment e′ by 1
-//     Calculate c = (b ⋅ c) mod m
-//   Output c
 /// Performs overflow-resistant modular exponentiation:
 /// `modular_exponentiation(b, e, m) = b^e % m`.
 ///
+/// This is a direct adaptation of the Lua code at
+/// <https://en.wikipedia.org/wiki/Modular_exponentiation#Implementation_in_Lua> in accordance with
+/// the CC BY-SA 4.0 license at
+/// <https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License>.
+///
 /// ```
-/// assert_eq!(euler::modular_exponentiation(0, 0, 0), 1);
+/// assert_eq!(euler::modular_exponentiation(0, 0, 2), 1);
 /// assert_eq!(euler::modular_exponentiation(1, 1, 1), 0);
 /// assert_eq!(euler::modular_exponentiation(1, 1, 2), 1);
 /// assert_eq!(euler::modular_exponentiation(2, 2, 2), 0);
 /// assert_eq!(euler::modular_exponentiation(2, 2, 3), 1);
 /// assert_eq!(euler::modular_exponentiation(234, 4532, 574), 394);
+/// assert_eq!(euler::modular_exponentiation(234_237_723, 574_234_782, 4_532_834_729_384_234i128), 3_654_188_301_438_557);
 /// ```
-pub fn modular_exponentiation<T>(b: T, e: T, m: T) -> T
+pub fn modular_exponentiation<T>(mut b: T, mut e: T, m: T) -> T
 where
-    T: Copy + ops::AddAssign<T> + ops::Mul<T> + ops::Rem<Output = T> + cmp::PartialOrd + One + Zero,
+    T: Copy
+        + ops::AddAssign<T>
+        + ops::Mul<T>
+        + ops::Rem<Output = T>
+        + ops::Shr<Output = T>
+        + cmp::PartialOrd
+        + One
+        + Zero,
 {
-    let mut c = T::one();
-    let mut e_prime = T::zero();
-    while e_prime < e {
-        e_prime += T::one();
-        c = (b * c) % m;
+    // if m == 1 then
+    //   return 0
+    // end
+    if m == T::one() {
+        return T::zero();
     }
-    c
+
+    // local r = 1
+    // b = b % m
+    let mut r = T::one();
+    b = b % m;
+
+    // while e > 0 do
+    //   if e % 2 == 1 then
+    //     r = (r*b) % m
+    //   end
+    //   b = (b*b) % m
+    //   e = e >> 1     --use 'e = math.floor(e / 2)' on Lua 5.2 or older
+    // end
+    while e > T::zero() {
+        if e % (T::one() + T::one()) == T::one() {
+            r = (r * b) % m;
+        }
+        b = (b * b) % m;
+        e = e >> T::one();
+    }
+
+    // return r
+    r
 }
 
 /// Computes a single non-trivial (not necessarily prime) factor of `n`. `n` must be neither prime
@@ -804,7 +831,7 @@ pub fn factorize(n: i64) -> Vec<i64> {
             continue;
         }
 
-        if is_prime(c) {
+        if is_prime(c.into()) {
             prime_factors.push(c);
             continue;
         }
