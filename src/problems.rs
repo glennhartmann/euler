@@ -9,6 +9,7 @@ mod problem_0007;
 mod problem_0008;
 mod problem_0009;
 mod problem_0010;
+mod problem_0019;
 
 pub fn run(problem: u16) {
     match problem {
@@ -23,6 +24,7 @@ pub fn run(problem: u16) {
         8 => problem_0008::run(),
         9 => problem_0009::run(),
         10 => problem_0010::run(),
+        19 => problem_0019::run(),
         _ => unimplemented!(),
     };
 }
